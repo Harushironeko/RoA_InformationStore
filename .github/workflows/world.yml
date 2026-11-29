@@ -26,6 +26,8 @@ concurrency:
 env:
   SOURCE_URL: https://vrcroa.net/data/public.json
   PAGES_URL: https://harushironeko.github.io/RoA_InformationStore
+  # ALCHE のモジュールデータ（公式サイトの書き出しが Firestore からそのまま写す。公式サイトのページには出ない）
+  MODULES_URL: https://vrcroa.net/data/modules.json
 
 jobs:
   deploy:
@@ -48,13 +50,22 @@ jobs:
           REPACK: ${{ inputs.repack && '1' || '' }}
         run: node world/build.js "$SOURCE_URL" _site/v1 "$PAGES_URL/v1/index.json"
 
-      # 中身（rev）が配信中のものと同じなら出し直さない。push のときはこのリポジトリの中身が変わっているので常に出す
+      # Plot_OverDose_OverRide のモジュールデータ。配信中の枠を引き継ぎ、新しい版の枠だけを書き換える（modules/build.js）。
+      # Pages はサイト全体を置き換えるので、変更が無いときも毎回作る
+      - name: モジュールデータを枠に置く
+        id: modules
+        run: node modules/build.js "$MODULES_URL" _site/modules/v1 "$PAGES_URL/modules/v1"
+
+      # 中身（rev）が配信中のものと同じで、モジュールデータにも新しい版が無ければ出し直さない。
+      # push のときはこのリポジトリの中身が変わっているので常に出す
       - name: 変更を確認する
         id: changed
+        env:
+          MODULES_CHANGED: ${{ steps.modules.outputs.changed }}
         run: |
           rev() { node -e 'try { console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).rev) } catch { console.log("") }' "$1"; }
           curl -fsS "$PAGES_URL/v1/index.json" -o "$RUNNER_TEMP/live.json" || true
-          if [ "$GITHUB_EVENT_NAME" != push ] && [ -n "$(rev "$RUNNER_TEMP/live.json")" ] && [ "$(rev "$RUNNER_TEMP/live.json")" = "$(rev _site/v1/index.json)" ]; then
+          if [ "$GITHUB_EVENT_NAME" != push ] && [ "$MODULES_CHANGED" != true ] && [ -n "$(rev "$RUNNER_TEMP/live.json")" ] && [ "$(rev "$RUNNER_TEMP/live.json")" = "$(rev _site/v1/index.json)" ]; then
             echo "deploy=false" >> "$GITHUB_OUTPUT"
           else
             echo "deploy=true" >> "$GITHUB_OUTPUT"
