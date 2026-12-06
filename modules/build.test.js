@@ -46,4 +46,6 @@ test('版が8つ進むと同じ枠を書き換える。データが読めない�
 
 test('フォントに無い字', () => {
   assert.equal(missingGlyphs({ drugs: [{ name: '薬A', intro: '行\n改' }] }, '薬行改'), 'A')
+  // エフェクトなど薬品以外の文章も見る。版などの見出しは見ない
+  assert.equal(missingGlyphs({ updatedAt: '2026-12-06T00:00:00+09:00', drugs: [], effects: [{ name: '不死' }] }, '不'), '死')
 })

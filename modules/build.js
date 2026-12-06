@@ -29,10 +29,11 @@ export function buildChannel(doc, channel, live = null) {
   return { changed: JSON.stringify(index) !== JSON.stringify(live?.index ?? null), files: { ...files, 'index.json': JSON.stringify(index) }, file }
 }
 
-// charset: ワールドのフォントに入っている文字。文章に出てくる字のうち、無い字を返す
+// charset: ワールドのフォントに入っている文字。文章に出てくる字のうち、無い字を返す（薬品・エフェクト・いきなり強いセットなど、版などの見出し以外すべて）
 export function missingGlyphs(file, charset) {
   const texts = []
-  JSON.stringify(file.drugs, (_, v) => (typeof v === 'string' && texts.push(v), v))
+  const { schemaVersion, channel, dataVersion, updatedAt, source, ...content } = file
+  JSON.stringify(content, (_, v) => (typeof v === 'string' && texts.push(v), v))
   return [...new Set(texts.join(''))].filter((c) => c > ' ' && !charset.includes(c)).sort().join('')
 }
 
