@@ -37,12 +37,26 @@ export function missingGlyphs(file, charset) {
   return [...new Set(texts.join(''))].filter((c) => c > ' ' && !charset.includes(c)).sort().join('')
 }
 
-// 無ければ null。それ以外の失敗は投げる（配信中の枠を落としたまま出さないため）
+// 無ければ null。それ以外の失敗は投げる（配信中の枠を落としたまま出さないため）。
+// github.io はときどき 503 を返すので、5xx と通信の失敗は間を空けて数回やり直す
+const RETRY_WAITS = [5000, 15000, 30000]
 async function fetchText(url) {
-  const res = await fetch(url, { cache: 'no-store' })
-  if (res.status === 404) return null
-  if (!res.ok) throw new Error(`${url} を取得できません（${res.status}）`)
-  return res.text()
+  for (let attempt = 0; ; attempt++) {
+    let res = null
+    let failure
+    try {
+      res = await fetch(url, { cache: 'no-store' })
+      if (res.status === 404) return null
+      if (res.ok) return await res.text()
+      failure = `${res.status}`
+    } catch (e) {
+      failure = e.message
+    }
+    const retryable = !res || res.status >= 500 || res.status === 429
+    if (!retryable || attempt >= RETRY_WAITS.length) throw new Error(`${url} を取得できません（${failure}）`)
+    console.log(`${url} を取得できません（${failure}）。${RETRY_WAITS[attempt] / 1000} 秒後にやり直します`)
+    await new Promise((resolve) => setTimeout(resolve, RETRY_WAITS[attempt]))
+  }
 }
 
 async function readLive(base, channel) {
