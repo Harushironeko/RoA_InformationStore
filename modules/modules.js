@@ -39,6 +39,9 @@ export const BULLET_FIELDS = [
   f('lostDamage', '当たった後の威力', 'int'), f('lostNumber', 'その回数', 'int'),
   f('moveSpeed', '本人を動かす速さ', 'float', { optional: true }), f('moveStart', '動き始める秒数', 'float', { optional: true }),
   f('moveSteer', '向きを決め終わる秒数', 'float', { optional: true }), f('delayTime', '動きが終わる秒数', 'float', { optional: true }),
+  // 範囲の外はワールドが丸める（FORMAT.md）。ファイルでの並びは Unity の書き出しに合わせて最後。画面では威力の隣に出す。無ければシーンの値のまま
+  f('speed', '速さ（m/秒）', 'float', { optional: true, max: 300 }), f('life', '消えるまで（秒）', 'float', { optional: true, min: 0.05, max: 10 }),
+  f('size', '当たり判定の倍率', 'float', { optional: true, min: 0.1, max: 5 }),
 ]
 export const EFFECT_FIELDS = [
   f('name', '名前', 'text'), en('nameEn', '名前'), f('time', '効果時間（秒）', 'float'),
